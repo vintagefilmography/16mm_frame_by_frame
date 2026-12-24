@@ -1,26 +1,26 @@
 # FRAME BY FRAME SCAN FOR FOR 16 MM FILM  
 <img width="1536" height="1024" alt="Copilot_20260119_111446" src="https://github.com/user-attachments/assets/c7acb401-1b9e-46bd-918e-2b47926b6303" />
 ## Description  
-There are several makes of 16mm projectors out there that can be used for real time film scanning.
-Since the 16mm film generally has audio, the projector motor must be synched to produce 24 fps speed
-required for sound. Generally the motors used are synchronous type locked to the AC frequency,
-either 50 or 60 HZ.
-The easiest method of scanning the film on these projectors is to use a global shutter camera and 
-set the frame rate to 24 FPS and the results are pretty good and acceptable for most people.
-But this type of setup has one issue that is hard to resolve and that is ghosting.
-The ghosting effect happens during dynamic scenes with moving objects and appears as a duplicate object
-slightly shifted from the original object. This is caused by misaligned frames between the projector and the camera since there is no
-indication when the frame starts and in some case the camera will grab both frames.
-This is OK for stationary objects but it is an issue for moving scenes.
+There are several makes of 16mm projectors out there that can be used for real time film scanning.  
+Since the 16mm film generally has audio, the projector motor must be synched to produce 24 fps speed  
+required for sound. Generally the motors used are synchronous type locked to the AC frequency,  
+either 50 or 60 HZ.  
+The easiest method of scanning the film on these projectors is to use a global shutter camera and  
+set the frame rate to 24 FPS and the results are pretty good and acceptable for most people.  
+But this type of setup has one issue that is hard to resolve and that is ghosting.  
+The ghosting effect happens during dynamic scenes with moving objects and appears as a duplicate object  
+slightly shifted from the original object. This is caused by misaligned frames between the projector and the camera since there is no  
+indication when the frame starts and in some case the camera will grab both frames.  
+This is OK for stationary objects but it is an issue for moving scenes.  
 There are several possible solutions to fix this issue.  
 Here are a few of them:  
 https://github.com/vintagefilmography/trv16_frame_by_frame    
 https://www.youtube.com/watch?v=I1iiv6xR5Xc&t=816s  
 https://venturaimages.com/products/  
 There are issues with all of these solutions. The TRV16 frame by frame has limited resolution around 800x600 pixels max.  
-The Moviestuff products are no longer available and although some used units may still available 
+The Moviestuff products are no longer available and although some used units may still available  
 they are of questionable quality and there is no support at all.  
 The Venturaimages products are very good quality but very expensive in thousands of dollars. 
-So, one possible good solution is to do your own scanner.
-Here is what I put together.
+So, one possible good solution is to do your own scanner.  
+Here is what I put together.  
 
