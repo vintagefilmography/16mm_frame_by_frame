@@ -1,5 +1,5 @@
 # FRAME BY FRAME SCAN FOR FOR 16 MM FILM  
-<img width="1536" height="1024" alt="Copilot_20260119_111446" src="https://github.com/user-attachments/assets/c7acb401-1b9e-46bd-918e-2b47926b6303" />
+<img width="1536" height="1024" alt="Copilot_20260119_111446" src="https://github.com/user-attachments/assets/c7acb401-1b9e-46bd-918e-2b47926b6303" />  
 ## Description  
 There are several makes of 16mm projectors out there that can be used for real time film scanning.  
 Since the 16mm film generally has audio, the projector motor must be synched to produce 24 fps speed  
