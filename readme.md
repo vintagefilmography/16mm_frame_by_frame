@@ -1,5 +1,10 @@
 # FRAME BY FRAME SCAN FOR FOR 16 MM FILM   
 ## Description  
+This is the description of a homemade scanner that produces scans without any flicker or ghosting issues.  
+
+ <img width="1536" height="1024" alt="Copilot_20260119_111446" src="https://github.com/user-attachments/assets/57405783-a069-4908-9d17-133564b4e475" />
+ 
+  
 There are several makes of 16mm projectors out there that can be used for real time film scanning.  
 Since the 16mm film generally has audio, the projector motor must be synched to produce 24 fps speed  
 required for sound. Generally the motors used are synchronous type locked to the AC frequency,  
