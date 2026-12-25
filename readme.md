@@ -38,35 +38,11 @@ The goal is to digitize motion-picture film as a high-resolution, frame-by-frame
 
 - **High-resolution pass:** Run modified CL16 projector slowly (target **6 film frames per second**). Use an optical cam trigger to capture one clean image for each stationary film frame with a Raspberry Pi HQ Camera.
 - **Reference pass:** Run TRV16 projector and capture a lower-resolution video **with its already-synchronized soundtrack**. This camera is not frame synchronized to the film mechanism; its reference frames may occasionally include mixed/overlaid film frames with ghosting.
-- **Computer reconstruction:** Play the high-resolution JPEG sequence at **24 FPS**, visually align it to the reference recording, and transfer/retime the reference audio as needed.
+- **Computer reconstruction:** Combine the two videos and create a high resolution video without ghosting with the audio from the lo rez video.
 
-## 2. Projector motor-speed control
+## 2. Projector motor change
 
-### Original concern
 
-The projector uses a **single-phase synchronous AC motor** with a phase-shifting/run capacitor. Merely reducing AC voltage does not directly set synchronous speed; changing speed requires changing the electrical frequency (assuming the motor stays synchronized).
-
-A frequency-changing controller is not automatically suitable for a capacitor-run motor: the capacitor reactance depends on frequency,
-
-\[
-X_C = \frac{1}{2\pi fC}.
-\]
-
-A conventional three-phase VFD's single terminal should **not** be assumed to be a suitable single-phase supply. An Amazon controller, product ID **B0GZVRDVL3**, was discussed but its exact suitability was not verified.
-
-### Capacitor ideas (not yet validated)
-
-Two selectable run-capacitor values were proposed for different operating frequencies, or alternatively a dedicated drive for separate motor windings. For constant capacitive reactance only, the rough scaling is
-
-\[
-C_2 \approx C_1(f_1/f_2).
-\]
-
-For a 60 Hz baseline and 15 Hz target, that suggests 4× the capacitance, **but this is not proof of adequate winding phase shift, torque, startup, or motor safety**. The motor's electrical ratings and wiring must be confirmed before implementation. At a fixed motor-to-projector ratio, nominal 24 FPS at 60 Hz would correspond to nominal 6 FPS at 15 Hz.
-
-### Actual status
-
-The projector has been modified mechanically, but the desired **6 FPS stable capture speed** has **not** yet been demonstrated with the final capture application. A later scan produced ~4,000 frames with stable capture at around **1 FPS**. The software limitation remains to be investigated separately from the motor and optics.
 
 ## 3. Shutter and light-source changes
 
