@@ -39,6 +39,7 @@ they are of questionable quality and there is no support at all.
 The Venturaimages products are very good quality but very expensive. 
 So, one possible good solution is to do your own high quality scanner.  You can save quite a bit of money this way  
 and the results are excellent and the cost is pretty reasonable.  
+
 ## 1. Objective and overall workflow
 The goal is to digitize motion-picture film as a high-resolution, frame-by-frame image sequence and combine it with sound recorded during a separate normal-speed projection pass.
 
@@ -82,108 +83,10 @@ GPIO22 used for trigger input.
 Refer to the projector_capture_summary.md file included in this repo for the details on how to set up the RPI   
 camera software.
 
-## 6. Reconstructing high-resolution video from frame scans
-
-- Copy JPEGs from `/home/elmo/projector_scans` on the Pi to a Windows computer, for example with **WinSCP/SFTP**. **Copy, do not move**, until processing is validated.
-- Keep only the desired film's frames in a directory such as `C:\FilmRestoration\hires_frames` and retain sequential filenames.
-- Keep the longer **normal-speed reference video with its soundtrack** on the PC or external drive.
-- Use **Python + OpenCV** for visual matching and **FFmpeg** for video assembly/audio extraction/retiming.
-- Assemble high-res images at the **film's playback rate, nominally 24 FPS regardless of scanning speed**. For ~4,000 complete frames, duration is ~2:46.67.
-- Avoid image enhancement or stabilization during the first sync test; first establish reliable timing and audio.
-
-## 7. Sound synchronization: agreed approach
-
-The **original reference picture and sound are already synchronized** because the sound track on film is physically offset to account for the distance between the projection gate and optical/magnetic pickup. **Do not compensate for sound-head separation a second time.**
-
-The normal-speed camera is not synchronized to the projector. Reference frames may occasionally be blended or doubled, and such artifacts come and go. Therefore **do not use blended frames as reliable alignment anchors**, and do not assume they will appear in the same way in another pass. The user says that there are no dark frames in the reference recording.
-
-Proposed scene-based method:
-
-1. Detect sharp scene changes/distinctive events in the clean, triggered high-resolution sequence.
-2. Independently detect scene changes in the 24 FPS reference recording.
-3. Find corresponding events, checking images before/after the candidate change and ensuring **time-order consistency**.
-4. Use matched events as an editable CSV **anchor map** from high-resolution film time to reference-video time.
-5. Verify that the anchors correspond to the **correct portion** of a longer reference recording.
-6. Retiming should affect **sound only**, preserving pitch where feasible; use FFmpeg to join corrected audio with the 24 FPS reconstructed images. Avoid jumps or audible seams at anchor boundaries.
-
-If the projector's actual reference-pass speed differs from an exact 24 FPS, audio may need a smooth time correction; a mere initial offset is insufficient if drift accumulates. Very long sections without distinctive visual changes may need interpolation between anchors.
-
-## 8. `projector_sync.py` bug and status of `projector_sync_v2.py`
-
-### Original matching failure
-
-The user supplied `anchors.csv` produced by the original sync analyzer. It proposed **34 matches**, all with `use=0` (rejected). Example values:
-
-| Hi-res time (s) | Proposed reference time (s) |
-|---:|---:|
-| 4.167 | 1298.792 |
-| 10.417 | 833.042 |
-| 26.292 | 862.333 |
-| 30.875 | 57.458 |
-| 32.875 | 52.500 |
-
-These reference times move backward and forward while film time increases. **They cannot be correct chronological film alignment.** The original script matched each candidate scene independently across the whole reference recording without adequately preserving temporal order. Do **not** set rejected matches to `use=1` or render based on that CSV.
-
-### Version 2 approach
-
-`projector_sync_v2.py` attempts to locate the approximate starting position of the scanned segment in the longer reference, fit a time-consistent sequence of scene changes, and support an optional manually estimated reference start time.
-
-Example test command (Windows PowerShell):
-
-```powershell
-py projector_sync_v2.py analyze `
-  --frames "hires_frames" `
-  --reference "E:\Videos\reference.mp4" `
-  --anchors "anchors_v2.csv" `
-  --ref-start 300
-```
-
-`--ref-start` is the approximate reference-video time in **seconds** where the scanned segment begins; omit it if unknown. The default search window around a supplied start is ±8 seconds. By default 24 FPS is assumed; `--fps` can override that if the film's intended playback rate is different.
-
-**Status:** The user later tested a **larger video** and reported that the output audio was **far out of synchronization**. Thus **v2 is not yet validated**, and a monotonic list of scene matches by itself is not enough: it might select the wrong portion of the reference video or an incorrect rate/mapping, or there may be an error in audio retiming. No final diagnosis has been made because the larger video's anchor CSV and corresponding reference/restored samples have not yet been supplied.
-
-### Suggested debug handoff
-
-Upload or share:
-
-1. The **`anchors_v2.csv` from the problematic larger test**.
-2. A short (20–60 second) sample of the **restored high-resolution video with audio** where sync is wrong.
-3. The **corresponding scene** in the original low-resolution reference video with its already-synced audio (these segments may need different start timestamps).
-4. If available, the `trigger_log.csv` to check missed/duplicated scans, plus how the 4,000 frames relate to the reference's starting scene.
-
-First check chronological/visual anchor validity, alignment offset, relative time scaling, and audio segment joining. Do not trust automated matches or discard original recordings until validated.
-
-## 10. Main code artifacts discussed
-
-| Script | Purpose / status |
-|---|---|
-| `slide_recorder_gpio.py` (TRV35 project) | Earlier slide-digitizer controls; source for manual exposure/color keyboard behavior. |
-| `projector_gpio_capture.py` | Early GPIO22-triggered JPEG recorder. |
-| `projector_gpio_capture_manual.py` / `_manual_live.py` | Live manual exposure/gain/color controls; initial versions had preview/startup issues. |
-| `projector_gpio_capture_exposure_diagnostic.py` | Corrected invalid camera exposure maximum; user confirmed controls worked. |
-| `projector_gpio_capture_exposure_diagnostic_hflip.py` | Adds left/right flip. |
-| `projector_gpio_capture_trigger_preview_fps.py` | Free-running preview before S, trigger-updated still display and GPIO FPS afterward; suspected UI-performance problem. |
-| `projector_capture_benchmark.py` | Separate performance tests for metadata, JPEG save, and JPEG plus display. |
-| `projector_gpio_capture_trigger_preview_fps_corrected.py` | Attempts to preserve continuous camera-processing widget while main preview updates on trigger; 50 ms default, manual controls. **Not yet confirmed to operate at 6 FPS in the integrated setup.** |
-| `projector_sync.py` | First scene-sync analyzer/render script; generated nonchronological matches. |
-| `projector_sync_v2.py` | More time-consistent analyzer and renderer; still not proven on larger real recording, with reported major sound misalignment. |
-
-These filenames refer to scripts created or discussed in the chat; this Markdown file is a summary, not a bundle of source files. Retain copies of the actual scripts, CSVs, reference video, and JPEG scans alongside the project.
-
-## 11. Outstanding priorities
-
-**Priority 1 — Fix audio alignment for the existing ~4,000-frame scan.** Analyze the problematic `anchors_v2.csv` and corresponding short reference/restored samples; verify actual matching scenes before retiming or rendering. Fix the mapping and/or audio-generation logic.
-
-**Priority 2 — Recover reliable 6 FPS capture.** The benchmark shows enough throughput, but the integrated application has not reliably achieved it. Instrument the actual GPIO-to-display path and avoid blocking or hiding the Qt camera-processing widget.
-
-**Priority 3 — Validate capture completeness and film safety.** Check trigger logs and sequential image numbering for missing captures. Verify a 50 ms exposure plus rolling-sensor readout fits within the stationary film interval after shutter removal; confirm acceptable LED illumination/film heating and stable mechanics.
-
-**Priority 4 — Final video quality.** Once timing is correct, optionally perform alignment, cropping, color/density correction, cleanup and encoding, while preserving the original scans as archival masters.
-
----
-
-*This document records decisions, measurements, observations, scripts, unresolved issues and proposed remedies discussed to date. Where a method has only been suggested or syntax-checked, it is not presented as hardware-tested or proven.*
+## 5. Reconstructing high-resolution video from frame scans
+Refer to the POSTPROCESS.md file for instructions on how to reconstruct the high quality video.  
+The file was generated by Claude Code and still needs some touchup. 
+Work in progress...  
 
 
-Here is what I put together.  
 
