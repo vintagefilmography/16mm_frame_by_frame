@@ -63,7 +63,7 @@ For the high resolution frame-by-frame pass this project uses an Elmo CL16 scann
 
 
 
-## 4. Raspberry Pi camera, optical input, and wiring
+## 3. Raspberry Pi camera, optical input, and wiring
 
 **Hardware:** Raspberry Pi 4; Raspberry Pi HQ Camera using Sony **IMX477**; optical interrupter board associated with the projector cam; microSD local storage; live HDMI/Qt camera preview.
 
@@ -78,80 +78,11 @@ For the high resolution frame-by-frame pass this project uses an Elmo CL16 scann
 GPIO22 used for trigger input.
 
 
-## 5. Camera capture design and controls
+## 4. Camera capture design and controls
+Refer to the projector_capture_summary.md file included in this repo for the details on how to set up the RPI   
+camera software.
 
-The camera is kept running, producing **1920 × 1080 JPEG** images on each accepted GPIO trigger, with filenames such as:
-
-```text
-/home/elmo/projector_scans/
-    frame000001.jpg
-    frame000002.jpg
-    ...
-    trigger_log.csv
-```
-
-The capture software resumes numbering above the highest existing frame number and logs trigger/capture outcomes. The camera image needs a **horizontal (left/right) flip** in both preview and saved JPEG, implemented via `libcamera.Transform(hflip=1)` in the camera configuration.
-
-### Live manual image controls
-
-The user explicitly requires changes **during continuous scanning** because density and color may vary across old film. Controls originated from the related **TRV35** slide-digitizer project (source: `slide_recorder_gpio.py`), with analogue-gain selection added:
-
-| Key | Behavior |
-|---|---|
-| **S** | Arm/pause GPIO22-triggered capture |
-| **Space** | Single manual image capture while paused |
-| **E** | Select exposure time |
-| **K** | Select analogue gain |
-| **C** | Enter/leave color mode |
-| **R / G** | Select red / relative green adjustment in color mode |
-| **U / D** | Increase/decrease selected parameter by ~10% |
-| **M** | Reapply fixed manual exposure and analogue gain |
-| **W** | Reapply manual white balance |
-| **Q** | Exit after pending capture finishes |
-
-Libcamera exposes **red and blue color gains**, not an independent green gain. The script's “green” adjustment reduces/increases both red and blue relative to green.
-
-Initial settings evolved from 10 ms and 1× gain to the user's preferred **50,000 µs (50 ms)**, 1× analogue gain. The TRV35-derived initial manual white balance used roughly **red 1.5**, **blue 2.8**; both may be adjusted.
-
-### Exposure/preview bug and fix
-
-An earlier version showed a blank/black Qt preview and exposure apparently stuck at **0.06 ms**. Camera output reported:
-
-```text
-Selected unicam format: 2028x1080-pBCC
-ExposureTime camera-reported limits: (60, 0, None)
-AnalogueGain camera-reported limits: (1.0, 22.2608699798584, None)
-```
-
-The exposure maximum of **0** was unusable. An updated diagnostic script detects that invalid maximum and uses a conservative fallback **200,000 µs**; requested 10 ms and **E → U/D** then worked according to the user's test. Earlier code also risked blocking a Qt-backed preview by calling synchronous `capture_metadata()` before the GUI event loop started.
-
-### Required preview behavior
-
-- **Before S:** Free-running live preview for initial setup.
-- **After S:** Main displayed image should change **only after a trigger-associated capture**, holding the previous captured frame between triggers.
-- While armed: Display measured **projector FPS based on GPIO trigger intervals** (ideally ~6 FPS), plus saved/missed counts, and permit manual image adjustments.
-
-One implementation hid the `QGlPicamera2` live widget when switching to a still-image page; this was suspected of stalling Picamera2's asynchronous request handling. A later correction kept the Qt GL camera widget active and visible in a small area while the main image displays triggered still frames. **That corrected application is not yet proven to sustain 6 FPS in real use.**
-
-## 6. Capture-speed benchmark findings
-
-The user ran `projector_capture_benchmark.py` and provided `benchmark.csv`. In the benchmark, the Picamera2 processing widget remained active.
-
-| Metric | Mode 1: camera metadata | Mode 2: save JPEG | Mode 3: save + display JPEG |
-|---|---:|---:|---:|
-| Captures recorded | 188 | 294 | 305 |
-| Median trigger rate | 5.90 FPS | 6.93 FPS | 6.54 FPS |
-| Median completion | 1.36 ms | 61.12 ms | 57.03 ms |
-| 95th-percentile completion | 9.18 ms | 73.31 ms | 71.31 ms |
-| Maximum completion | 14.86 ms | 108.64 ms | 86.10 ms |
-| Median separate display time | — | — | 25.64 ms |
-| Failed benchmark operations | 0 | 0 | 0 |
-
-At 6 FPS the frame interval is **166.7 ms**, so camera capture, JPEG compression, and microSD writing appeared **fast enough in the benchmark**. The benchmark did not prove that the fully integrated preview/control application has the same throughput.
-
-**Unresolved:** During actual projector operation, stable acquisition was reported at less than/about 1 FPS. The latest live-preview/trigger-still strategy needs performance testing and possible redesign. Compare GPIO timestamps, Qt scheduling latency, capture completion, JPEG encoding, SD writing, and display work, and verify whether the camera widget remains serviced.
-
-## 7. Reconstructing high-resolution video from frame scans
+## 6. Reconstructing high-resolution video from frame scans
 
 - Copy JPEGs from `/home/elmo/projector_scans` on the Pi to a Windows computer, for example with **WinSCP/SFTP**. **Copy, do not move**, until processing is validated.
 - Keep only the desired film's frames in a directory such as `C:\FilmRestoration\hires_frames` and retain sequential filenames.
@@ -160,7 +91,7 @@ At 6 FPS the frame interval is **166.7 ms**, so camera capture, JPEG compression
 - Assemble high-res images at the **film's playback rate, nominally 24 FPS regardless of scanning speed**. For ~4,000 complete frames, duration is ~2:46.67.
 - Avoid image enhancement or stabilization during the first sync test; first establish reliable timing and audio.
 
-## 8. Sound synchronization: agreed approach
+## 7. Sound synchronization: agreed approach
 
 The **original reference picture and sound are already synchronized** because the sound track on film is physically offset to account for the distance between the projection gate and optical/magnetic pickup. **Do not compensate for sound-head separation a second time.**
 
@@ -177,7 +108,7 @@ Proposed scene-based method:
 
 If the projector's actual reference-pass speed differs from an exact 24 FPS, audio may need a smooth time correction; a mere initial offset is insufficient if drift accumulates. Very long sections without distinctive visual changes may need interpolation between anchors.
 
-## 9. `projector_sync.py` bug and status of `projector_sync_v2.py`
+## 8. `projector_sync.py` bug and status of `projector_sync_v2.py`
 
 ### Original matching failure
 
