@@ -16,22 +16,28 @@ The easiest method of scanning the film on these projectors is to use a global s
 set the frame rate to 24 FPS and the results are pretty good and acceptable for most people.  
 But this type of setup has one issue that is hard to resolve and that is ghosting.  
 The ghosting effect happens during dynamic scenes with moving objects and appears as a duplicate object  
-slightly shifted from the original object. This is caused by misaligned frames between the projector and the camera since there is no  
-indication when the frame starts and in some case the camera will grab both frames.  
+slightly shifted from the original object. This is caused by misaligned frames between the projector and the camera since there is no indication when the frame starts and in some case the camera will grab both frames.  
 This is OK for stationary objects but it is an issue for moving scenes.  
-There are several solutions out there that do not have this issue.  
-Most of these solutions use the frame by frame scanning i.e. scanning each frame  
-and then combining the frames into a video. 
-Here are a few of them:  
+There are several scanners that resolved this issue by using camera triggering.  
+Either mechanical or optical trigger is used at the start of the frame and tells the  
+camera when to take the picture. This way, the camera never grabs two frames at once.  
+These scanners generally set the camera in video mode and do not take individual 
+frame pictures, but instead they grab the frames from the video stream which results in  
+some MPRG compression is the resulting video. Once the images are combined into a video  
+another layer of video compression is added on top of the MPEG compression which degrades the  
+overall quality of the resulting video.  
+The method proposed here sets the rolling shutter camera into picture mode so that   
+the compression will be either high quality JPEG or even RAW resulting is better video quality.  
+Here are a existing solutions:  
 https://github.com/vintagefilmography/trv16_frame_by_frame    
 https://www.youtube.com/watch?v=I1iiv6xR5Xc&t=816s  
 https://venturaimages.com/products/  
-The TRV16 frame by frame is a pretty simple solution but it has alimited resolution around 800x600 pixels maximum.  
+The TRV16 frame by frame is a pretty simple solution but it has a limited resolution at around 800x600 pixels maximum.  
 The camera frame rate is set at 48 FPS creating two separate 24 FPS videos. One of the videos is then picked as the output and is ghosting free.  
-The Moviestuff products are no longer available and although some used units may still available  
+The Moviestuff products are no longer available and although some used units may still be available  
 they are of questionable quality and there is no support at all.  
 The Venturaimages products are very good quality but very expensive. 
-So, one possible good solution is to do your own scanner.  You can save quite a bit of money this way  
+So, one possible good solution is to do your own high quality scanner.  You can save quite a bit of money this way  
 and the results are excellent and the cost is pretty reasonable.  
 ## 1. Objective and overall workflow
 The goal is to digitize motion-picture film as a high-resolution, frame-by-frame image sequence and combine it with sound recorded during a separate normal-speed projection pass.
@@ -40,19 +46,22 @@ The goal is to digitize motion-picture film as a high-resolution, frame-by-frame
 - **Reference pass:** Run TRV16 projector and capture a lower-resolution video **with its already-synchronized soundtrack**. This camera is not frame synchronized to the film mechanism; its reference frames may occasionally include mixed/overlaid film frames with ghosting.
 - **Computer reconstruction:** Combine the two videos and create a high resolution video without ghosting with the audio from the lo rez video.
 
-## 2. Projector motor change
+## 2. Scanners used
+Two projectors are needed. For the first low resolution pass with audio an Elmo TRV16 can be used or any other 16mm   
+scanner with audio capability.  
+For the high resolution frame-by-frame pass this project uses an Elmo CL16 scanner with teh following modifications:   
 
+- Removed 3 blade shutter wheel.
+- Use the following LED light https://www.amazon.com/dp/B07YSF3X8K
+- Custom mounting for teh=he light
+- HQ RPI camera https://www.amazon.com/dp/B0D3WYQF2Q rolling shutter camera used in picture mode
+- RPI 4
+- SD card https://www.amazon.com/dp/B09X7DMBVF
+- Custom trigger board that gets wired into the RPI
+- Custom motor and controller
+<img width="688" height="437" alt="motor_wiring" src="https://github.com/user-attachments/assets/1b8d701e-2c1a-417c-9dfd-1db6f46d10b6" />
+- Custom motor mount
 
-
-## 3. Shutter and light-source changes
-
-- Original projector shutter: **three blades and three equal-width openings**, producing a **50% open duty cycle**.
-- At 6 film FPS, one film frame lasts **166.7 ms** and an individual shutter opening lasts **166.7/6 ≈ 27.8 ms** (three openings per revolution and equal blade/opening widths).
-- Film is stationary during most of each frame interval; actual stationary time is slightly shorter than 166.7 ms because of the fast transport transition.
-- The user **removed the mechanical shutter** to eliminate the restricted illuminated window. The projector uses an **LED lamp**, which reduces (but does not entirely eliminate) concern about heating old film.
-- The camera lens is **C-mount with an adjustable iris**. User testing found **50 ms exposure** works well; it is the preferred starting exposure.
-- With no shutter, a capture is still valid only if the *whole rolling-shutter exposure/readout interval* falls within the film's stationary interval. Software-trigger latency and sensor readout matter even if the optical cam is mechanically aligned.
-- The user manually positions/checks the cam trigger relative to the film's stationary period by rotating the shutter/drive mechanism and observing triggers; no separately adjustable programmed delay was requested.
 
 ## 4. Raspberry Pi camera, optical input, and wiring
 
@@ -66,17 +75,8 @@ The goal is to digitize motion-picture film as a high-resolution, frame-by-frame
 | J10 — GND | Physical pin 6, GND | Shared ground |
 | J4 — output | Physical pin 15, **BCM GPIO22** | Frame trigger |
 
-The board includes an external **10 kΩ pull-up** on the phototransistor output. The infrared LED network was interpreted as **150 Ω equivalent**: two 100 Ω resistors in parallel (50 Ω), plus a 100 Ω series resistor. At 3.3 V and an illustrative ~1.3 V LED drop, that would supply ~13 mA. It was recommended to check the actual output voltage at J4 for blocked/unblocked beam; the available output LOW margin was not assumed guaranteed by calculation.
+GPIO22 used for trigger input.
 
-GPIO22 is **active low** when the light reaches the phototransistor; blocking it normally produces a HIGH level. The successfully tested GPIO Zero configuration was:
-
-```python
-from gpiozero import DigitalInputDevice
-sensor = DigitalInputDevice(22, pull_up=None, active_state=False)
-sensor.when_activated = callback  # falling edge; callback receives no arguments
-```
-
-An earlier version using `pull_up=None` **without** `active_state=False` generated an **invalid GPIO state** error; specifying active state fixed it.
 
 ## 5. Camera capture design and controls
 
