@@ -60,7 +60,7 @@ For the high resolution frame-by-frame pass this project uses an Elmo CL16 scann
 - Custom trigger board that gets wired into the RPI
 - Custom motor and controller
 <img width="688" height="437" alt="motor_wiring" src="https://github.com/user-attachments/assets/1b8d701e-2c1a-417c-9dfd-1db6f46d10b6" />
-- Custom motor mount
+
 
 
 ## 4. Raspberry Pi camera, optical input, and wiring
